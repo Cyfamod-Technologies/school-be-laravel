@@ -152,7 +152,7 @@ class ResultController extends Controller
      *                     required={"student_id","subject_id","score"},
      *                     @OA\Property(property="student_id", type="string", format="uuid"),
      *                     @OA\Property(property="subject_id", type="string", format="uuid"),
-     *                     @OA\Property(property="score", type="number", example=75),
+     *                     @OA\Property(property="score", type="number", nullable=true, description="Null clears the recorded score.", example=75),
      *                     @OA\Property(property="remarks", type="string"),
      *                     @OA\Property(property="assessment_component_id", type="string", format="uuid"),
      *                     @OA\Property(property="session_id", type="string", format="uuid"),
@@ -184,7 +184,7 @@ class ResultController extends Controller
             'entries' => ['required', 'array', 'min:1'],
             'entries.*.student_id' => ['required', 'uuid'],
             'entries.*.subject_id' => ['required', 'uuid'],
-            'entries.*.score' => ['required', 'numeric', 'between:0,100'],
+            'entries.*.score' => ['present', 'nullable', 'numeric', 'between:0,100'],
             'entries.*.remarks' => ['nullable', 'string', 'max:1000'],
             'entries.*.assessment_component_id' => ['nullable', 'uuid'],
             'entries.*.session_id' => ['nullable', 'uuid'],
@@ -396,6 +396,12 @@ class ResultController extends Controller
 
                 /** @var Result|null $result */
                 $result = $query->first();
+
+                // An explicitly cleared score removes only this assessment entry.
+                if ($entry['score'] === null) {
+                    $query->delete();
+                    continue;
+                }
 
                 $placementKey = $student->id.':'.$entrySessionId;
                 $placement = $placementCache[$placementKey]
