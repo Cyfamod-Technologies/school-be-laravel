@@ -46,6 +46,8 @@ class ResultPageSettingsController extends Controller
             'enable_session_result_print' => ['sometimes', 'boolean'],
             'collapse_session_ca' => ['sometimes', 'boolean'],
             'comment_mode' => ['sometimes', 'string', 'in:manual,range'],
+            'print_text_percent' => ['sometimes', 'integer', 'between:70,110'],
+            'print_spacing_percent' => ['sometimes', 'integer', 'between:40,110'],
             'signatory_title' => ['sometimes', 'string', 'in:principal,director'],
         ]);
 
@@ -65,6 +67,8 @@ class ResultPageSettingsController extends Controller
             'result_enable_session_print' => $next['enable_session_result_print'],
             'result_collapse_session_ca' => $next['collapse_session_ca'],
             'result_comment_mode' => $next['comment_mode'],
+            'result_print_text_percent' => $next['print_text_percent'],
+            'result_print_spacing_percent' => $next['print_spacing_percent'],
             'result_signatory_title' => $next['signatory_title'],
         ]);
 
@@ -93,6 +97,8 @@ class ResultPageSettingsController extends Controller
             'enable_session_result_print' => $school->result_enable_session_print ?? false,
             'collapse_session_ca' => $school->result_collapse_session_ca ?? false,
             'comment_mode' => $school->result_comment_mode ?? 'manual',
+            'print_text_percent' => (int) ($school->result_print_text_percent ?? 100),
+            'print_spacing_percent' => (int) ($school->result_print_spacing_percent ?? 100),
             'signatory_title' => $school->result_signatory_title ?? 'principal',
         ];
     }

@@ -2,7 +2,7 @@ for result page
 
 increase padding 7x on line 370 and  378 on result-styles.blade.php
 
-php artisan migrate --path=database/migrations/2026_08_12_000001_add_attendance_entry_mode_to_terms_table.php
+php artisan migrate --path=database/migrations/2026_12_15_000001_add_result_print_sizing_to_schools.php
 
 
 /home/cloud/Videos/SCHOOL/school-be-php/database/migrations/2026_08_12_000001_add_attendance_entry_mode_to_terms_table.php

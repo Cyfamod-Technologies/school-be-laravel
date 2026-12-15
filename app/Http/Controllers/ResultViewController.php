@@ -2269,6 +2269,8 @@ class ResultViewController extends Controller
             'enable_session_result_print' => $school?->result_enable_session_print ?? false,
             'collapse_session_ca' => $school?->result_collapse_session_ca ?? false,
             'comment_mode' => $school?->result_comment_mode ?? 'manual',
+            'print_text_percent' => (int) ($school?->result_print_text_percent ?? 100),
+            'print_spacing_percent' => (int) ($school?->result_print_spacing_percent ?? 100),
             'signatory_title' => $school?->result_signatory_title ?? 'principal',
         ];
     }

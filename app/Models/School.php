@@ -114,6 +114,8 @@ class School extends Model
 		'result_collapse_session_ca',
 		'result_comment_mode',
 		'result_signatory_title',
+		'result_print_text_percent',
+		'result_print_spacing_percent',
 		'skill_categories_separate_by_class',
 		'skill_types_separate_by_class',
 	];

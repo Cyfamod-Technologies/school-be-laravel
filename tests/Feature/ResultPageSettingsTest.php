@@ -53,3 +53,33 @@ it('updates identity hiding, pin access, and session result settings', function 
         ->and($this->school->result_enable_session_print)->toBeTrue()
         ->and($this->school->result_collapse_session_ca)->toBeTrue();
 });
+
+
+it('stores print sizing for the current school and validates its limits', function () {
+    getJson('/api/v1/settings/result-page')
+        ->assertOk()
+        ->assertJsonPath('data.print_text_percent', 100)
+        ->assertJsonPath('data.print_spacing_percent', 100);
+
+    $otherSchool = School::factory()->create();
+    putJson('/api/v1/settings/result-page', [
+        'print_text_percent' => 90,
+        'print_spacing_percent' => 60,
+    ])->assertOk()
+        ->assertJsonPath('data.print_text_percent', 90)
+        ->assertJsonPath('data.print_spacing_percent', 60);
+
+    expect((int) $this->school->fresh()->result_print_text_percent)->toBe(90)
+        ->and((int) $otherSchool->fresh()->result_print_text_percent)->toBe(100)
+        ->and((int) $otherSchool->fresh()->result_print_spacing_percent)->toBe(100);
+
+    putJson('/api/v1/settings/result-page', [
+        'print_text_percent' => 69,
+        'print_spacing_percent' => 111,
+    ])->assertUnprocessable()->assertJsonValidationErrors(['print_text_percent', 'print_spacing_percent']);
+
+    putJson('/api/v1/settings/result-page', [
+        'print_text_percent' => 100,
+        'print_spacing_percent' => 100,
+    ])->assertOk()->assertJsonPath('data.print_text_percent', 100);
+});

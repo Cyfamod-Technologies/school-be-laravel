@@ -26,7 +26,8 @@
         default => 'page--balanced',
     };
 @endphp
-<div class="page {{ $layoutDensityClass }} {{ $hasSkillRatings ? 'page--with-skills' : 'page--without-skills' }}">
+@include('partials.result-print-sizing')
+<div class="page print-custom {{ $layoutDensityClass }} {{ $hasSkillRatings ? 'page--with-skills' : 'page--without-skills' }}">
         @if(($showPrintButton ?? true))
         <div class="print-actions">
             <button id="print-button" type="button" onclick="window.print()">Print</button>
