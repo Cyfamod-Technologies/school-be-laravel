@@ -92,7 +92,7 @@ Route::prefix('api/v1')->group(function () {
             Route::post('login', [StudentAuthController::class, 'login']);
             Route::get('results/download', [StudentAuthController::class, 'downloadResult']);
 
-            Route::middleware('auth:student')->group(function () {
+            Route::middleware(['auth:student', \App\Http\Middleware\EnsureStudentIsActive::class])->group(function () {
                 Route::post('logout', [StudentAuthController::class, 'logout']);
                 Route::get('profile', [StudentAuthController::class, 'profile']);
                 Route::post('profile/update', [StudentAuthController::class, 'updateProfile']);
@@ -128,7 +128,7 @@ Route::prefix('api/v1')->group(function () {
             });
         });
 
-        Route::prefix('students/{student}')->middleware('auth:student')->group(function () {
+        Route::prefix('students/{student}')->middleware(['auth:student', \App\Http\Middleware\EnsureStudentIsActive::class])->group(function () {
             Route::post('parent', [StudentAuthController::class, 'upsertParent']);
             Route::get('parent', [StudentAuthController::class, 'getParent']);
         });
@@ -493,7 +493,7 @@ Route::prefix('api/v1')->group(function () {
     });
 
     // CBT (Computer-Based Test) Routes
-    Route::prefix('cbt')->middleware('auth:sanctum,student')->group(function () {
+    Route::prefix('cbt')->middleware(['auth:sanctum,student', \App\Http\Middleware\EnsureStudentIsActive::class])->group(function () {
         // Quiz Management
         Route::apiResource('quizzes', QuizController::class)->parameters(['quizzes' => 'quiz']);
         Route::post('quizzes/{quiz}/publish', [QuizController::class, 'publish'])->whereUuid('quiz');

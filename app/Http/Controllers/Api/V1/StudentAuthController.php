@@ -95,6 +95,15 @@ class StudentAuthController extends Controller
             }
         }
 
+        if ($student->status !== 'active') {
+            $student->tokens()->delete();
+
+            return response()->json([
+                'message' => 'Your student account is inactive. Please contact your school administrator.',
+                'code' => 'student_inactive',
+            ], 403);
+        }
+
         $token = $student->createToken('student-portal', ['student'])->plainTextToken;
 
         return response()->json([
