@@ -31,6 +31,25 @@ class ResultController extends Controller
         private StudentSessionPlacementResolver $placementResolver,
     ) {}
 
+    public function assignedSubjects(Request $request)
+    {
+        $this->ensurePermission($request, ['results.enter', 'results.view']);
+        $school = $request->user()->school;
+        abort_unless($school, 422, 'Authenticated user is not associated with any school.');
+        $validated = $request->validate([
+            'session_id' => ['required', 'uuid'],
+            'school_class_id' => ['required', 'uuid'],
+            'class_arm_id' => ['nullable', 'uuid'],
+            'class_section_id' => ['nullable', 'uuid'],
+        ]);
+        $ids = app(\App\Services\ResultSubjectAssignments::class)->ids(
+            $school->id, $validated['session_id'], $validated['school_class_id'],
+            $validated['class_arm_id'] ?? null, $validated['class_section_id'] ?? null,
+        );
+
+        return response()->json(['data' => $ids]);
+    }
+
     /**
      * @OA\Get(
      *     path="/api/v1/results",
@@ -311,6 +330,7 @@ class ResultController extends Controller
             &$savedResults,
             &$placementCache,
         ) {
+            $assignmentCache = [];
             foreach ($entries as $entry) {
                 $student = $students->get($entry['student_id']);
                 $subject = $subjects->get($entry['subject_id']);
@@ -406,6 +426,17 @@ class ResultController extends Controller
                 $placementKey = $student->id.':'.$entrySessionId;
                 $placement = $placementCache[$placementKey]
                     ??= $this->placementResolver->resolve($student, $entrySessionId);
+
+                $assignmentKey = implode('|', [$entrySessionId, $placement['school_class_id'], $placement['class_arm_id'], $placement['class_section_id']]);
+                $allowedSubjectIds = $assignmentCache[$assignmentKey] ??= app(\App\Services\ResultSubjectAssignments::class)->ids(
+                    $school->id, $entrySessionId, $placement['school_class_id'],
+                    $placement['class_arm_id'], $placement['class_section_id'],
+                );
+                if (! $allowedSubjectIds->contains($subject->id)) {
+                    throw ValidationException::withMessages([
+                        'entries' => ['The selected subject is not assigned to this student’s class/arm for the selected session. Assign the subject before entering scores.'],
+                    ]);
+                }
 
                 $payload = [
                     'total_score' => $entry['score'],

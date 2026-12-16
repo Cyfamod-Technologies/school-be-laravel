@@ -2086,45 +2086,10 @@ class ResultViewController extends Controller
 
     private function resolveSubjectIds(Student $student, ?string $sessionId): Collection
     {
-        if (! $student->school_class_id) {
-            return collect();
-        }
-
-        $baseQuery = SubjectAssignment::query()
-            ->where('session_id', $sessionId)
-            ->where('school_class_id', $student->school_class_id);
-
-        if ($student->class_arm_id) {
-            $armQuery = (clone $baseQuery)
-                ->where('class_arm_id', $student->class_arm_id);
-
-            if ($armQuery->exists()) {
-                $baseQuery = $armQuery;
-            } else {
-                $baseQuery->whereNull('class_arm_id');
-            }
-        } else {
-            $baseQuery->whereNull('class_arm_id');
-        }
-
-        if ($student->class_section_id) {
-            $sectionQuery = (clone $baseQuery)
-                ->where('class_section_id', $student->class_section_id);
-
-            if ($sectionQuery->exists()) {
-                $baseQuery = $sectionQuery;
-            } else {
-                $baseQuery->whereNull('class_section_id');
-            }
-        } else {
-            $baseQuery->whereNull('class_section_id');
-        }
-
-        return $baseQuery
-            ->distinct()
-            ->pluck('subject_id')
-            ->filter()
-            ->values();
+        return app(\App\Services\ResultSubjectAssignments::class)->ids(
+            $student->school_id, $sessionId, $student->school_class_id,
+            $student->class_arm_id, $student->class_section_id,
+        );
     }
 
     private function resolveGradeRanges(string $schoolId, ?string $sessionId): Collection

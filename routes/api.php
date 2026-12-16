@@ -390,6 +390,7 @@ Route::prefix('api/v1')->group(function () {
         Route::apiResource('staff', \App\Http\Controllers\Api\V1\StaffController::class);
 
         // Results
+        Route::get('results/assigned-subjects', [ResultController::class, 'assignedSubjects']);
         Route::get('results', [ResultController::class, 'index']);
         Route::post('results/batch', [ResultController::class, 'batchUpsert']);
 

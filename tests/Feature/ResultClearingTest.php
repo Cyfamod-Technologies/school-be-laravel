@@ -31,6 +31,17 @@ it('clears an assessment score without removing other scores and preserves zero'
     $subject = Subject::create([
         'id' => (string) Str::uuid(), 'school_id' => $school->id, 'name' => 'Maths', 'code' => 'MTH',
     ]);
+    $this->postJson('/api/v1/results/batch', [
+        'session_id' => $session->id, 'term_id' => $term->id,
+        'entries' => [['student_id' => $student->id, 'subject_id' => $subject->id, 'score' => 5]],
+    ])->assertUnprocessable()->assertJsonValidationErrors('entries');
+    \App\Models\SubjectAssignment::create([
+        'id' => (string) Str::uuid(), 'subject_id' => $subject->id,
+        'session_id' => $session->id, 'school_class_id' => $class->id,
+    ]);
+    $this->getJson('/api/v1/results/assigned-subjects?'.http_build_query([
+        'session_id' => $session->id, 'school_class_id' => $class->id,
+    ]))->assertOk()->assertJsonPath('data.0', $subject->id);
     $components = collect(['CA1', 'Exam'])->map(fn ($name) => AssessmentComponent::create([
         'id' => (string) Str::uuid(), 'school_id' => $school->id, 'name' => $name, 'weight' => 50, 'order' => 1,
     ]));
