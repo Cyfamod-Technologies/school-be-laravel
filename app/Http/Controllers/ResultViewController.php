@@ -17,7 +17,6 @@ use App\Models\SchoolClass;
 use App\Models\Session;
 use App\Models\SkillRating;
 use App\Models\Student;
-use App\Models\SubjectAssignment;
 use App\Models\Term;
 use App\Models\TermSummary;
 use App\Models\User;
@@ -250,6 +249,7 @@ class ResultViewController extends Controller
                 ->get()
                 ->filter(function (Student $record) use ($validated) {
                     $resolver = app(\App\Services\ReportStudentPlacement::class);
+
                     return $resolver->matches(
                         $resolver->resolve($record, $validated['session_id'], $validated['term_id'] ?? null),
                         $validated,
@@ -411,6 +411,7 @@ class ResultViewController extends Controller
                 ->get()
                 ->filter(function (Student $record) use ($validated) {
                     $resolver = app(\App\Services\ReportStudentPlacement::class);
+
                     return $resolver->matches(
                         $resolver->resolve($record, $validated['session_id'], $validated['term_id'] ?? null),
                         $validated,
@@ -637,8 +638,10 @@ class ResultViewController extends Controller
         $subjectStats = $subjectStatisticsData['subjects'];
         $subjectRows = $this->buildSubjectRows($results, $componentColumns, $gradeRanges, $subjectStats);
 
-        $subjectCount = $this->resolveSubjectCount($student, $session?->id);
-        $subjectCount = max($subjectCount, $subjectStats->count(), $subjectRows->count());
+        $subjectCount = $this->resolveSubjectIds($student, $session?->id)
+            ->merge($subjectStats->keys())
+            ->merge($subjectRows->pluck('subject_id'))
+            ->filter()->unique()->count();
 
         $overallStats = $this->computeOverallStatistics(
             $subjectStats,
@@ -2015,10 +2018,13 @@ class ResultViewController extends Controller
             $this->reportCohorts[$key] = Student::query()->with('school')
                 ->where('school_id', $student->school_id)
                 ->whereNotIn('status', ['inactive', 'Inactive'])
+                ->whereHas('results', fn ($query) => $query->where('session_id', $sessionId)
+                    ->when($termId, fn ($query) => $query->where('term_id', $termId)))
                 ->get()->filter(fn (Student $record) => $resolver->matches(
                     $resolver->resolve($record, $sessionId, $termId), $context, true,
                 ))->pluck('id');
         }
+
         return $this->reportCohorts[$key];
     }
 

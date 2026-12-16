@@ -11,11 +11,11 @@ class ReportStudentPlacement
 {
     public function resolve(Student $student, string $sessionId, ?string $termId = null): array
     {
-        $current = [
-            'school_class_id' => $student->getRawOriginal('school_class_id') ?? $student->school_class_id,
-            'class_arm_id' => $student->getRawOriginal('class_arm_id'),
-            'class_section_id' => $student->getRawOriginal('class_section_id'),
-        ];
+        $current = [];
+        $original = $student->getRawOriginal();
+        foreach (['school_class_id', 'class_arm_id', 'class_section_id'] as $key) {
+            $current[$key] = array_key_exists($key, $original) ? $original[$key] : $student->{$key};
+        }
         if ((string) $student->current_session_id === $sessionId
             || (string) $student->school?->current_session_id === $sessionId) {
             return $current;
@@ -52,6 +52,7 @@ class ReportStudentPlacement
                 return false;
             }
         }
+
         return true;
     }
 }
