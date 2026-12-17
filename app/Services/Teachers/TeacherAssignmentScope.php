@@ -49,6 +49,17 @@ class TeacherAssignmentScope
         return $this->classAssignments;
     }
 
+    /** Dashboard and current-session pickers must never inherit old or undated allocations. */
+    public function forSession(?string $sessionId): self
+    {
+        $matches = fn ($assignment) => $sessionId !== null && $sessionId !== ''
+            && (string) $assignment->session_id === $sessionId;
+
+        return new self($this->isTeacher, $this->staff,
+            $this->subjectAssignments->filter($matches)->values(),
+            $this->classAssignments->filter($matches)->values());
+    }
+
     public function restrictStudentQuery(Builder $builder): void
     {
         if (! $this->isTeacher) {
@@ -323,10 +334,9 @@ class TeacherAssignmentScope
             return true;
         }
 
-        // If the teacher has no recorded subject or class assignments,
-        // do not restrict result entry at all.
+        // An unassigned teacher must not gain result-entry access.
         if ($this->subjectAssignments->isEmpty() && $this->classAssignments->isEmpty()) {
-            return true;
+            return false;
         }
 
         $matchingAssignments = $this->subjectAssignments
@@ -341,7 +351,7 @@ class TeacherAssignmentScope
                 ], $student)) {
                     return false;
                 }
-                if ($sessionId && $assignment->session_id && $assignment->session_id !== $sessionId) {
+                if ($sessionId && (string) $assignment->session_id !== $sessionId) {
                     return false;
                 }
 
@@ -366,9 +376,7 @@ class TeacherAssignmentScope
         // allocation from the requested session may grant fallback access.
         return $this->classAssignments
             ->filter(function (ClassTeacher $assignment) use ($sessionId) {
-                return ! $sessionId
-                    || ! $assignment->session_id
-                    || (string) $assignment->session_id === $sessionId;
+                return ! $sessionId || (string) $assignment->session_id === $sessionId;
             })
             ->contains(fn (ClassTeacher $assignment) => $this->matchesContext([
                 'school_class_id' => $assignment->school_class_id,

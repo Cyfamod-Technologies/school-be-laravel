@@ -68,7 +68,7 @@ class ClassController extends Controller
         
         // For teachers, filter to only show classes they're assigned to
         if ($isTeacher) {
-            $allowedClassIds = $scope->allowedClassIds();
+            $allowedClassIds = $scope->forSession($user->school?->current_session_id)->allowedClassIds();
             if ($allowedClassIds->isEmpty()) {
                 // Teacher has no assignments, return empty array
                 return response()->json([]);

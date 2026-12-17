@@ -10,9 +10,7 @@ use Illuminate\Http\Request;
 
 class TeacherDashboardController extends Controller
 {
-    public function __construct(private TeacherAccessService $teacherAccess)
-    {
-    }
+    public function __construct(private TeacherAccessService $teacherAccess) {}
 
     /**
      * @OA\Get(
@@ -20,6 +18,7 @@ class TeacherDashboardController extends Controller
      *     tags={"school-v1.5"},
      *     summary="Staff dashboard (teacher view)",
      *     description="Returns teacher dashboard data for the authenticated staff member.",
+     *
      *     @OA\Response(response=200, description="Dashboard returned"),
      *     @OA\Response(response=403, description="Forbidden")
      * )
@@ -38,6 +37,8 @@ class TeacherDashboardController extends Controller
             abort(404, 'Staff profile not found for this account.');
         }
 
+        $school = $request->user()->school;
+        $scope = $scope->forSession($school?->current_session_id);
         $assignments = $scope->summarizeAssignments();
         $subjectCount = $scope->subjectAssignments()
             ->pluck('subject_id')
@@ -47,6 +48,8 @@ class TeacherDashboardController extends Controller
 
         return response()->json([
             'teacher' => new StaffResource($staff->loadMissing('user')),
+            'current_session' => $school?->currentSession?->only(['id', 'name']),
+            'current_term' => $school?->currentTerm?->only(['id', 'name']),
             'assignments' => $assignments,
             'stats' => [
                 'classes' => $assignments->count(),
