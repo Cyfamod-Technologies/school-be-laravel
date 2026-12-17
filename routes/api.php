@@ -449,6 +449,8 @@ Route::prefix('api/v1')->group(function () {
                         ->name('cbt-assessment-links.reject');
                 });
             
+            Route::get('subject-assignments/{assignment}/group', [SubjectAssignmentController::class, 'group']);
+            Route::put('subject-assignments/{assignment}/group', [SubjectAssignmentController::class, 'syncGroup']);
             Route::apiResource('subject-assignments', SubjectAssignmentController::class)
                 ->parameters(['subject-assignments' => 'assignment'])
                 ->except(['create', 'edit']);

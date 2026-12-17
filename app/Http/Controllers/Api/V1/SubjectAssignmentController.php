@@ -265,6 +265,77 @@ class SubjectAssignmentController extends Controller
         ]);
     }
 
+    public function group(Request $request, SubjectAssignment $assignment)
+    {
+        $this->ensurePermission($request, ['subject.assignments.view', 'subject.assignments.class']);
+        $this->authorizeAssignment($request, $assignment);
+        abort_unless($assignment->school_class?->school_id === $request->user()->school?->id, 404);
+
+        return response()->json(['data' => $this->assignmentGroupQuery($assignment)
+            ->with(['subject:id,name,code', 'session:id,name', 'school_class:id,name', 'class_arm:id,name'])
+            ->get()]);
+    }
+
+    public function syncGroup(Request $request, SubjectAssignment $assignment)
+    {
+        $this->ensurePermission($request, ['subject.assignments.update', 'subject.assignments.class']);
+        $this->authorizeAssignment($request, $assignment);
+        $school = $request->user()->school;
+        abort_unless($assignment->school_class?->school_id === $school?->id, 404);
+        $validated = $request->validate([
+            'subject_ids' => ['present', 'array'],
+            'subject_ids.*' => ['required', 'uuid', 'distinct'],
+            'session_id' => ['sometimes', 'required', 'uuid'],
+        ]);
+        if (! $school?->current_session_id || (string) $assignment->session_id !== (string) $school->current_session_id
+            || (isset($validated['session_id']) && $validated['session_id'] !== $assignment->session_id)) {
+            return response()->json(['message' => 'Historical subject assignments are read-only. Reload the current session before editing.'], 422);
+        }
+
+        // Validate the whole selection before removing anything.
+        $subjectIds = collect($validated['subject_ids']);
+        foreach ($subjectIds as $subjectId) {
+            $this->resolveSubject($school->id, $subjectId);
+        }
+
+        $counts = DB::transaction(function () use ($request, $assignment, $subjectIds) {
+            $seed = SubjectAssignment::whereKey($assignment->id)->lockForUpdate()->firstOrFail();
+            $existing = $this->assignmentGroupQuery($seed)->lockForUpdate()->get();
+            $added = $subjectIds->diff($existing->pluck('subject_id'));
+            $removed = $existing->whereNotIn('subject_id', $subjectIds)->pluck('id');
+            if ($added->isNotEmpty()) {
+                $this->ensurePermission($request, ['subject.assignments.create', 'subject.assignments.class']);
+            }
+            if ($removed->isNotEmpty()) {
+                $this->ensurePermission($request, ['subject.assignments.delete', 'subject.assignments.class']);
+                SubjectAssignment::whereIn('id', $removed)->delete();
+            }
+            foreach ($added as $subjectId) {
+                SubjectAssignment::create([
+                    'id' => (string) Str::uuid(), 'subject_id' => $subjectId,
+                    'session_id' => $seed->session_id, 'school_class_id' => $seed->school_class_id,
+                    'class_arm_id' => $seed->class_arm_id, 'class_section_id' => $seed->class_section_id,
+                ]);
+            }
+
+            return ['created' => $added->count(), 'removed' => $removed->count()];
+        });
+
+        return response()->json([
+            'message' => 'Class subject assignments updated successfully.',
+            'meta' => $counts,
+            'data' => $this->assignmentGroupQuery($assignment)->with('subject:id,name,code')->get(),
+        ]);
+    }
+
+    private function assignmentGroupQuery(SubjectAssignment $assignment): Builder
+    {
+        return SubjectAssignment::query()->where('session_id', $assignment->session_id)
+            ->where('school_class_id', $assignment->school_class_id)
+            ->where('class_arm_id', $assignment->class_arm_id)
+            ->where('class_section_id', $assignment->class_section_id);
+    }
+
     /**
      * @OA\Put(
      *     path="/api/v1/settings/subject-assignments/{id}",
